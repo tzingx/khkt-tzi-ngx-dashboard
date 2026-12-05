@@ -8,13 +8,17 @@ export default function App() {
   const [isSimulating, setIsSimulating] = useState(false);
   const [dataPoints, setDataPoints] = useState([]);
   const [currentData, setCurrentData] = useState({ temp: 26.5, hum: 65, vibration: 0.1, v_cap: 1.2 });
+  
+  // Nâng cấp: Khai báo 2 biến độc lập cho Điểm đi và Điểm đến
+  const [startPoint, setStartPoint] = useState('Ngã tư Liễu Giai');
   const [destination, setDestination] = useState('Hồ Tây');
+  
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [aiReport, setAiReport] = useState(null);
   
   const simulationInterval = useRef(null);
 
-  // Thuật toán Đánh giá Giao thông & Kết cấu (Core Logic KHKT)
+  // Thuật toán Đánh giá Giao thông
   const getTrafficStatus = (vib) => {
     if (vib > 1.8) return { level: 'NGUY HIỂM', color: 'text-red-500', bgGlow: 'shadow-[0_0_30px_rgba(239,68,68,0.3)]', border: 'border-red-500/50', icon: <AlertTriangle className="text-red-500" /> };
     if (vib > 0.8) return { level: 'ÙN Ứ', color: 'text-amber-400', bgGlow: 'shadow-[0_0_30px_rgba(251,191,36,0.3)]', border: 'border-amber-500/50', icon: <Activity className="text-amber-400" /> };
@@ -88,19 +92,20 @@ export default function App() {
     });
   };
 
+  // AI Lập trình phân tích lộ trình động theo 2 đầu biến StartPoint và Destination
   const generateAIReport = () => {
     setIsAnalyzing(true);
     setAiReport(null);
     setTimeout(() => {
       const isRaining = currentData.hum > 75;
       const isHot = currentData.temp > 35;
-      const riskLevel = currentData.vibration > 1.8 ? "MỨC ĐỘ RỦI RO CAO" : "AN TOÀN";
+      const riskLevel = currentData.vibration > 1.8 ? "RỦI RO TẮC NGHẼN CAO" : "AN TOÀN";
       
       setAiReport({
         route: status.level === 'NGUY HIỂM' 
-          ? `Tuyến đường qua Ngã tư Liễu Giai đang quá tải do rung chấn cầu vượt. Đề xuất: Đổi hướng rẽ trái sang Đào Tấn ➔ Bưởi để tới ${destination}.`
-          : `Tuyến đường qua Ngã tư Liễu Giai đang ổn định. Tiếp tục đi thẳng để tới ${destination} theo lộ trình tối ưu.`,
-        structure: `Ghi nhận rung chấn ${currentData.vibration.toFixed(2)}G. ${riskLevel} đối với kết cấu hạ tầng. Áp suất thu hoạch từ Piezo đạt ${currentData.v_cap.toFixed(2)}V (Hệ thống IoT duy trì tự chủ năng lượng ${(currentData.v_cap/3.6*100).toFixed(0)}%).`,
+          ? `Tuyến đường đi từ [${startPoint}] đến [${destination}] đang có dấu hiệu quá tải phương tiện. Cảm biến nhận diện rung chấn cao. Hệ thống khuyến nghị chọn hướng đi vòng để tránh điểm nghẽn.`
+          : `Tuyến đường đi từ [${startPoint}] đến [${destination}] đang hoạt động ổn định. Giao thông thông suốt, tiếp tục di chuyển theo lộ trình vạch ra trên bản đồ.`,
+        structure: `Nút giao tại ${startPoint} ghi nhận rung chấn ${currentData.vibration.toFixed(2)}G. ${riskLevel}. Áp suất thu hoạch từ Piezo đạt ${currentData.v_cap.toFixed(2)}V (Mạch điện duy trì năng lượng tự chủ ${(currentData.v_cap/3.6*100).toFixed(0)}%).`,
         env: `Nhiệt độ mặt đường: ${currentData.temp.toFixed(1)}°C. Độ ẩm: ${currentData.hum.toFixed(0)}%. ${isRaining ? "Cảnh báo đường trơn trượt, tầm nhìn hạn chế!" : (isHot ? "Mặt đường hấp thụ nhiệt lớn, dễ lốp mòn." : "Điều kiện môi trường lý tưởng.")}`
       });
       setIsAnalyzing(false);
@@ -109,18 +114,16 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#030712] text-slate-200 p-4 md:p-6 relative">
-      {/* Background Glow Effects */}
       <div className="fixed top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-600/20 blur-[120px] rounded-full pointer-events-none"></div>
       <div className="fixed bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-cyan-600/10 blur-[120px] rounded-full pointer-events-none"></div>
 
-      {/* Header */}
       <header className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 border-b border-white/5 pb-6 animate-fade-in">
         <div className="group cursor-default">
           <h1 className="text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-indigo-400 flex items-center gap-3">
             <Cpu className="text-cyan-400 animate-pulse" size={36} />
             IOT COMMAND CENTER
           </h1>
-          <p className="text-slate-400 mt-2 text-sm tracking-widest uppercase">Mạng lưới AI Cảm biến Piezo & MPU6500</p>
+          <p className="text-slate-400 mt-2 text-sm tracking-widest uppercase">Mạng lưới AI Cảm biến Giao Thông (IoT)</p>
         </div>
         
         <div className="flex gap-3 backdrop-blur-md bg-white/5 p-2 rounded-2xl border border-white/10">
@@ -135,48 +138,65 @@ export default function App() {
 
       <div className="relative z-10 grid grid-cols-1 xl:grid-cols-12 gap-6">
         
-        {/* KHU VỰC BẢN ĐỒ VÀ BIỂU ĐỒ (BÊN TRÁI) */}
         <div className="xl:col-span-8 flex flex-col gap-6 animate-fade-in" style={{animationDelay: '0.1s'}}>
-          
           <div className={`relative w-full h-[450px] rounded-3xl overflow-hidden border ${status.border} transition-all duration-700 ${status.bgGlow} bg-[#0a0a0a]`}>
-            {/* Thanh Tìm kiếm Float */}
-            <div className="absolute top-4 left-4 right-4 z-20 flex gap-2">
-              <div className="flex-1 bg-black/60 backdrop-blur-xl border border-white/10 rounded-2xl p-3 flex items-center gap-3 shadow-2xl">
-                <MapPin className="text-cyan-400" size={24} />
-                <input 
-                  type="text" 
-                  value={destination} 
-                  onChange={(e) => setDestination(e.target.value)} 
-                  className="w-full bg-transparent text-lg text-white outline-none placeholder:text-slate-500 font-medium" 
-                  placeholder="Nhập điểm đến để vạch lộ trình..."
-                />
+            
+            {/* THAY ĐỔI LỚN: Khung chọn Lộ trình Kép (Glassmorphism) */}
+            <div className="absolute top-4 left-4 z-20 w-[90%] md:w-[400px]">
+              <div className="bg-black/70 backdrop-blur-xl border border-white/10 rounded-2xl p-4 shadow-2xl flex flex-col gap-3">
+                {/* Dòng 1: Điểm Bắt Đầu */}
+                <div className="flex items-center gap-3 border-b border-white/10 pb-3">
+                  <Navigation2 className="text-emerald-400" size={20} />
+                  <div className="flex-1">
+                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1 font-bold">Điểm Xuất Phát</div>
+                    <input 
+                      type="text" 
+                      value={startPoint} 
+                      onChange={(e) => setStartPoint(e.target.value)} 
+                      className="w-full bg-transparent text-white outline-none font-medium placeholder:text-slate-600" 
+                      placeholder="Nhập vị trí bắt đầu..."
+                    />
+                  </div>
+                </div>
+                {/* Dòng 2: Điểm Đến */}
+                <div className="flex items-center gap-3 pt-1">
+                  <MapPin className="text-cyan-400" size={20} />
+                  <div className="flex-1">
+                    <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1 font-bold">Điểm Đến</div>
+                    <input 
+                      type="text" 
+                      value={destination} 
+                      onChange={(e) => setDestination(e.target.value)} 
+                      className="w-full bg-transparent text-white outline-none font-medium placeholder:text-slate-600" 
+                      placeholder="Nhập vị trí cần đến..."
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Trạng thái Giao thông Overlay */}
             <div className="absolute bottom-4 left-4 right-4 z-20 flex gap-4">
-              <div className="bg-black/80 backdrop-blur-md border border-white/10 rounded-2xl p-4 flex items-center gap-4 flex-1 shadow-2xl">
+              <div className="bg-black/80 backdrop-blur-md border border-white/10 rounded-2xl p-4 flex items-center gap-4 shadow-2xl overflow-hidden max-w-fit">
                 <div className={`p-3 rounded-full bg-white/5 border ${status.border}`}>
                   {status.icon}
                 </div>
                 <div>
-                  <div className="text-slate-400 text-xs tracking-wider mb-1">MẬT ĐỘ GIAO THÔNG (LIỄU GIAI)</div>
+                  <div className="text-slate-400 text-xs tracking-wider mb-1 uppercase">MẬT ĐỘ TẠI ĐIỂM XUẤT PHÁT</div>
                   <div className={`text-2xl font-bold tracking-wider ${status.color}`}>{status.level}</div>
                 </div>
               </div>
             </div>
 
-            {/* Bản đồ Iframe (Dark Mode) */}
+            {/* Cập nhật thuật toán nối Link Google Maps (Dynamic Iframe) */}
             <iframe
               width="100%" height="100%" frameBorder="0"
               className="absolute inset-0 z-10"
               style={{ filter: 'invert(95%) hue-rotate(200deg) contrast(105%) brightness(95%)' }}
-              src={`https://maps.google.com/maps?saddr=Ngã+tư+Liễu+Giai,+Hà+Nội&daddr=${encodeURIComponent(destination + ', Hà Nội')}&output=embed`}
+              src={`https://maps.google.com/maps?saddr=${encodeURIComponent(startPoint + ', Việt Nam')}&daddr=${encodeURIComponent(destination + ', Việt Nam')}&output=embed`}
               allowFullScreen
             ></iframe>
           </div>
 
-          {/* Biểu đồ Real-time (Thiết kế bo góc hiện đại) */}
           <div className="bg-white/[0.02] backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-2xl">
             <h3 className="text-lg font-bold text-slate-300 mb-6 flex items-center gap-2">
               <Activity className="text-cyan-400"/> Phân tích Rung chấn & Năng lượng (Live)
@@ -208,10 +228,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* KHU VỰC CẢM BIẾN & AI (BÊN PHẢI) */}
         <div className="xl:col-span-4 flex flex-col gap-6 animate-fade-in" style={{animationDelay: '0.2s'}}>
-          
-          {/* Lưới Cảm biến Glassmorphism */}
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-white/[0.03] backdrop-blur-xl border border-white/10 hover:border-red-500/30 rounded-2xl p-5 transition-all duration-300">
               <Activity className="text-red-400 mb-2" size={28}/>
@@ -238,7 +255,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Hộp điều khiển AI */}
           <div className="bg-gradient-to-b from-indigo-900/20 to-purple-900/10 backdrop-blur-xl border border-indigo-500/20 rounded-3xl p-6 flex-1 flex flex-col shadow-2xl relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 blur-[50px] rounded-full"></div>
             
@@ -256,13 +272,12 @@ export default function App() {
               <span className="relative z-10">{isAnalyzing ? 'ĐANG TỔNG HỢP...' : 'XUẤT BÁO CÁO TOÀN DIỆN'}</span>
             </button>
 
-            {/* Khung Kết Quả AI */}
             <div className="flex-1 flex flex-col gap-4">
               {aiReport ? (
                 <div className="space-y-4 animate-fade-in">
                   <div className="bg-black/40 border border-white/5 p-4 rounded-xl">
                     <div className="flex items-center gap-2 text-emerald-400 font-semibold mb-2 text-sm">
-                      <Navigation2 size={16} /> LỘ TRÌNH TỐI ƯU
+                      <Navigation2 size={16} /> BÁO CÁO LỘ TRÌNH
                     </div>
                     <p className="text-slate-300 text-sm leading-relaxed">{aiReport.route}</p>
                   </div>
@@ -284,12 +299,11 @@ export default function App() {
               ) : (
                 <div className="flex-1 flex flex-col items-center justify-center text-slate-500 opacity-50">
                   <BrainCircuit size={48} className="mb-4 opacity-20" />
-                  <p className="text-sm text-center">AI Standby.<br/>Nhấn nút để tổng hợp dữ liệu giao thông.</p>
+                  <p className="text-sm text-center">AI Standby.<br/>Nhấn nút để AI quét lộ trình {startPoint} ➔ {destination}</p>
                 </div>
               )}
             </div>
           </div>
-
         </div>
       </div>
     </div>
